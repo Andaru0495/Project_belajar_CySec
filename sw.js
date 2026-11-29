@@ -1,6 +1,6 @@
 /* LabSiber — offline cache. Bump VERSION when releasing. */
 
-const VERSION = 'v1';
+const VERSION = 'v4';
 const CACHE = `labsiber-${VERSION}`;
 const BASE = self.registration.scope;
 
@@ -9,9 +9,11 @@ const ASSETS = [
   'index.html',
   'manifest.webmanifest',
   'assets/css/style.css',
+  'assets/css/effects.css',
   'assets/js/app.js',
   'assets/js/state.js',
   'assets/js/terminal.js',
+  'assets/js/motion.js',
   'content/roadmap.js',
   'content/module-index.js',
   'content/modules/01-fondasi.js',

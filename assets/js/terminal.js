@@ -1067,13 +1067,16 @@
     });
 
     updatePrompt();
-    print('LabSiber virtual shell — aman, offline, dan tidak menyentuh sistem asli.', 't-dim');
-    print('Ketik "help" untuk daftar perintah.', 't-dim');
-    print('', 't-dim');
+    if (opts.intro !== false) {
+      print('LabSiber virtual shell — aman, offline, dan tidak menyentuh sistem asli.', 't-dim');
+      print('Ketik "help" untuk daftar perintah.', 't-dim');
+      print('', 't-dim');
+    }
 
     return {
       shell,
       run,
+      print,
       focus: () => input.focus(),
       reset: () => {
         output.innerHTML = '';

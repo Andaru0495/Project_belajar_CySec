@@ -570,7 +570,7 @@
         const badgeClass = completed || isReady ? 'badge-green' : 'badge-dim';
         const cardClass = completed ? ' done' : isReady ? ' ready' : '';
         return `
-          <article class="module-card${cardClass}">
+          <article class="module-card${cardClass}" data-reveal style="--reveal-delay:${(module.order % 6) * 55}ms">
             <div class="module-card-top">
               <span class="module-num">Modul ${String(module.order).padStart(2, '0')}</span>
               <span class="badge ${badgeClass}">${badge}</span>
@@ -846,10 +846,38 @@
   function statGrid(stats, readyCount) {
     return `
       <div class="stat-grid">
-        <div class="stat"><div class="stat-value">${stats.modules}<small>/ ${readyCount}</small></div><div class="stat-label">modul selesai</div></div>
-        <div class="stat"><div class="stat-value">${stats.quiz}<small>%</small></div><div class="stat-label">rata-rata kuis</div></div>
-        <div class="stat"><div class="stat-value">${stats.terminal}</div><div class="stat-label">misi terminal</div></div>
-        <div class="stat"><div class="stat-value">${stats.streak}<small>hari</small></div><div class="stat-label">streak</div></div>
+        <div class="stat" data-reveal style="--reveal-delay:0ms"><div class="stat-value">${stats.modules}<small>/ ${readyCount}</small></div><div class="stat-label">modul selesai</div></div>
+        <div class="stat" data-reveal style="--reveal-delay:60ms"><div class="stat-value">${stats.quiz}<small>%</small></div><div class="stat-label">rata-rata kuis</div></div>
+        <div class="stat" data-reveal style="--reveal-delay:120ms"><div class="stat-value">${stats.terminal}</div><div class="stat-label">misi terminal</div></div>
+        <div class="stat" data-reveal style="--reveal-delay:180ms"><div class="stat-value">${stats.streak}<small>hari</small></div><div class="stat-label">streak</div></div>
+      </div>`;
+  }
+
+  function deckStage() {
+    return `
+      <div class="deck" data-reveal>
+        <div class="deck-top">
+          <span class="deck-label">LABSIBER // SECURE CONSOLE</span>
+          <span class="deck-online"><i aria-hidden="true"></i>online</span>
+        </div>
+        <div class="deck-stage" data-drag-stage>
+          <div class="deck-window" data-drag-window data-drag-handle=".deck-window-bar" aria-label="Konsol interaktif. Ketik perintah di terminal, atau seret bilah judul untuk memindahkannya.">
+            <div class="deck-window-bar">
+              <span class="deck-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+              <span class="deck-window-title">student@labsiber: ~</span>
+              <span class="deck-drag" aria-hidden="true">drag</span>
+            </div>
+            <div class="deck-term" data-deck-terminal></div>
+            <div class="deck-actions">
+              <button class="deck-btn" type="button" data-action="decrypt">[ decrypt ]</button>
+              <span class="deck-note" data-deck-note>coba ketik <b>help</b> · seret bilah judul</span>
+            </div>
+          </div>
+        </div>
+        <div class="deck-reveal" data-deck-reveal hidden>
+          <span class="deck-reveal-tag">ACCESS GRANTED</span>
+          <code>flag{l4b_s1b3r_p3mul4}</code>
+        </div>
       </div>`;
   }
 
@@ -877,14 +905,17 @@
         </div>`;
 
     return `
-      ${pageHead(
-        'Roadmap.sh → lab pribadi',
-        'Belajar cyber security dari nol, dengan praktik.',
-        'Roadmap, materi, kuis, simulator terminal, dan lab lokal dalam satu tempat. Situs statis, gratis, dan privat.'
-      )}
+      <div class="dash-hero">
+        ${pageHead(
+          'Roadmap.sh → lab pribadi',
+          'Belajar cyber security dari nol, dengan praktik.',
+          'Roadmap, materi, kuis, simulator terminal, dan lab lokal dalam satu tempat. Situs statis, gratis, dan privat.'
+        )}
+        ${deckStage()}
+      </div>
       ${statGrid(stats, ready.length)}
       ${continueCard}
-      <div class="card">
+      <div class="card" data-reveal>
         <span class="eyebrow">Peta belajar</span>
         <h2 class="card-heading">202 topik, 12 bagian</h2>
         <p>Lihat seluruh roadmap atau langsung pilih modul yang sudah siap dibaca.</p>
@@ -1075,6 +1106,20 @@
     window.CyberTerminal.mount(container, { title: 'student@labsiber: ~' });
   }
 
+  function mountDeckTerminal() {
+    const container = view.querySelector('[data-deck-terminal]');
+    if (!container || !window.CyberTerminal) return;
+    const term = window.CyberTerminal.mount(container, {
+      title: 'student@labsiber: ~',
+      intro: false
+    });
+    if (term && typeof term.print === 'function') {
+      term.print('LabSiber secure shell — offline.', 't-dim');
+      term.print('ketik "help" lalu Enter.', 't-dim');
+      term.print('', 't-dim');
+    }
+  }
+
   function setPage(page, route) {
     closeSearch(false);
     view.innerHTML = page.html;
@@ -1083,6 +1128,7 @@
     setSidebar(false);
     mountLessonTerminal();
     mountFreeTerminal();
+    mountDeckTerminal();
     mountGlossary();
     view.focus({ preventScroll: true });
     window.scrollTo(0, 0);
@@ -1172,6 +1218,33 @@
       case 'close-sidebar':
         setSidebar(false);
         break;
+      case 'decrypt': {
+        const deck = trigger.closest('.deck');
+        if (!deck || deck.dataset.decrypting === '1') break;
+        const reveal = deck.querySelector('[data-deck-reveal]');
+        if (!reveal) break;
+        const note = deck.querySelector('[data-deck-note]');
+
+        if (!reveal.hidden) {
+          reveal.hidden = true;
+          trigger.textContent = '[ decrypt ]';
+          if (note) note.innerHTML = 'coba ketik <b>help</b> · seret bilah judul';
+          break;
+        }
+
+        deck.dataset.decrypting = '1';
+        trigger.textContent = '[ decrypting… ]';
+        trigger.classList.add('is-busy');
+        window.setTimeout(() => {
+          if (!deck.isConnected) return;
+          delete deck.dataset.decrypting;
+          trigger.textContent = '[ re-encrypt ]';
+          trigger.classList.remove('is-busy');
+          reveal.hidden = false;
+          if (note) note.innerHTML = 'flag palsu buat latihan · jangan disebar';
+        }, 850);
+        break;
+      }
       case 'toggle-complete': {
         const id = trigger.dataset.module;
         if (id) {
